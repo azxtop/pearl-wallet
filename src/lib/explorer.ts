@@ -60,6 +60,8 @@ export async function probeWalletExplorer(addresses: string[]): Promise<Explorer
 }
 type AddressHistory = {
   txTotal: number;
+  page?: number;
+  pageSize?: number;
   transactions: { txid: string; net: string | number; time: number | null; confirmed: boolean }[];
 };
 type TransactionDetail = {
@@ -141,11 +143,29 @@ export async function scanWalletExplorer(addresses: string[], probe?: ExplorerPr
   const used = current.results.filter((entry) => entry.used || entry.utxos.length > 0 || grains(entry.balance) !== 0n).map((entry) => entry.address);
   for (let start = 0; start < used.length; start += 4) {
     await Promise.all(used.slice(start, start + 4).map(async (address) => {
-      for (let page = 0; page < 20; page++) {
+      const seen = new Set<string>();
+      let totalPages = 1;
+      let expectedTransactions = 0;
+      let expectedPageSize = 50;
+      for (let page = 0; page < totalPages; page++) {
         const history = await request<AddressHistory>(`/address/${encodeURIComponent(address)}?page=${page}`);
         if (!Array.isArray(history.transactions) || !Number.isSafeInteger(history.txTotal) || history.txTotal < 0) throw new Error("浏览器交易历史无效");
+        const pageSize = history.pageSize ?? 50;
+        if (!Number.isSafeInteger(pageSize) || pageSize <= 0 || (history.page !== undefined && history.page !== page)) throw new Error("浏览器交易分页无效");
+        if (page === 0) {
+          expectedTransactions = history.txTotal;
+          expectedPageSize = pageSize;
+          totalPages = Math.max(1, Math.ceil(expectedTransactions / pageSize));
+        } else if (history.txTotal !== expectedTransactions || pageSize !== expectedPageSize) {
+          // A changing index cannot establish a complete, consistent history.
+          partial = true;
+        }
+        const before = seen.size;
         for (const item of history.transactions) {
           if (!/^[a-fA-F0-9]{64}$/.test(item.txid)) throw new Error("浏览器交易 ID 无效");
+          const identity = item.txid.toLowerCase();
+          if (seen.has(identity)) continue;
+          seen.add(identity);
           const previous = deltas.get(item.txid);
           const time = typeof item.time === "number" && Number.isFinite(item.time) ? item.time : 0;
           deltas.set(item.txid, {
@@ -155,9 +175,9 @@ export async function scanWalletExplorer(addresses: string[], probe?: ExplorerPr
             confirmations: item.confirmed ? 1 : 0,
           });
         }
-        if ((page + 1) * 50 >= history.txTotal || history.transactions.length === 0) break;
-        if (page === 19) partial = true;
+        if (seen.size === before && seen.size < expectedTransactions) { partial = true; break; }
       }
+      if (seen.size !== expectedTransactions) partial = true;
     }));
   }
   const owned = new Set(addresses);

@@ -16,8 +16,9 @@ type BlockbookTx = {
 type AddressPage = {
   address: string;
   balance: string;
-  unconfirmedBalance: string;
+  unconfirmedBalance?: string;
   totalPages: number;
+  page?: number;
   transactions: BlockbookTx[];
 };
 type RawUtxo = { txid: string; vout: number; value: string; height?: number; confirmations?: number };
@@ -79,18 +80,27 @@ export async function scanWalletBlockbook(addresses: string[]): Promise<WalletSn
         else utxos.push({ txid: raw.txid, vout: raw.vout, valueGrains, scriptHex: scriptForAddress(address), poolIndex: index });
       }
       balanceGrains += addressTotal;
-      for (let page = 1; page <= 20; page++) {
+      let totalPages = 1;
+      const seen = new Set<string>();
+      for (let page = 1; page <= totalPages; page++) {
         const result = await request<AddressPage>(`/address/${encodeURIComponent(address)}?details=txs&page=${page}&pageSize=50`);
-        if (result.address !== address || !Array.isArray(result.transactions) || !Number.isInteger(result.totalPages) || result.totalPages < 0) {
+        if (result.address !== address || !Array.isArray(result.transactions) || !Number.isSafeInteger(result.totalPages) || result.totalPages < 0
+          || (result.page !== undefined && result.page !== page)) {
           throw new Error("PearlResearch 交易记录无效");
         }
-        if (page === 1 && addressTotal !== grains(result.balance) + grains(result.unconfirmedBalance)) partial = true;
+        if (page === 1) {
+          totalPages = Math.max(1, result.totalPages);
+          if (addressTotal !== grains(result.balance) + grains(result.unconfirmedBalance ?? "0")) partial = true;
+        } else if (Math.max(1, result.totalPages) !== totalPages) partial = true;
+        const before = seen.size;
         for (const tx of result.transactions) {
           if (!/^[\da-f]{64}$/i.test(tx.txid) || !Array.isArray(tx.vin) || !Array.isArray(tx.vout)) throw new Error("PearlResearch 交易数据无效");
+          const identity = tx.txid.toLowerCase();
+          if (seen.has(identity)) continue;
+          seen.add(identity);
           txs.set(tx.txid, tx);
         }
-        if (page >= result.totalPages) break;
-        if (page === 20) partial = true;
+        if (seen.size === before && totalPages > 1) { partial = true; break; }
       }
     }));
   }

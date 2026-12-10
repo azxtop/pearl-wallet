@@ -10,6 +10,47 @@ const txid = "a".repeat(64);
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Pearlchain fallback", () => {
+  it("reads beyond 1,000 transactions using the explorer's actual page count", async () => {
+    const requestedPages: number[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      let body: unknown;
+      if (url.endsWith('/scan')) body = { results: [{ address: addresses[0], used: true, balance: '1003', utxos: [{ txid, vout: 0, value: '1003', blockHeight: 1 }] }] };
+      else if (url.includes('pearlresearch.ai')) body = { unconfirmedTxs: 0 };
+      else {
+        const page = Number(new URL(url).searchParams.get('page'));
+        requestedPages.push(page);
+        body = { txTotal: 1003, page, pageSize: 50, transactions: Array.from({ length: Math.min(50, 1003 - page * 50) }, (_, index) => {
+          const id = page * 50 + index + 1;
+          return { txid: id.toString(16).padStart(64, '0'), net: '1', time: id, confirmed: true };
+        }) };
+      }
+      return new Response(JSON.stringify(body), { status: 200 });
+    }));
+    const result = await scanWalletExplorer([addresses[0]!]);
+    expect(result.partial).toBe(false);
+    expect(result.activities).toHaveLength(1003);
+    expect(result.activities.some((item) => item.txid === (1003).toString(16).padStart(64, '0'))).toBe(true);
+    expect(requestedPages).toEqual(Array.from({ length: 21 }, (_, index) => index));
+  });
+
+  it("stops a repeated page without double-counting transactions or calling the history complete", async () => {
+    const requestedPages: number[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      let body: unknown;
+      if (url.endsWith('/scan')) body = { results: [{ address: addresses[0], used: true, balance: '1003', utxos: [{ txid, vout: 0, value: '1003', blockHeight: 1 }] }] };
+      else if (url.includes('pearlresearch.ai')) body = { unconfirmedTxs: 0 };
+      else {
+        requestedPages.push(Number(new URL(url).searchParams.get('page')));
+        body = { txTotal: 1003, transactions: [{ txid, net: '1', time: 1, confirmed: true }] };
+      }
+      return new Response(JSON.stringify(body), { status: 200 });
+    }));
+    const result = await scanWalletExplorer([addresses[0]!]);
+    expect(result.partial).toBe(true);
+    expect(result.activities).toMatchObject([{ txid, deltaGrains: 1n }]);
+    expect(requestedPages).toEqual([0, 1]);
+  });
+
   it("detects a changed UTXO even when the balance stays the same", async () => {
     let currentTxid = "a".repeat(64);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ results: [{

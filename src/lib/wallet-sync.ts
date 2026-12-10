@@ -37,6 +37,7 @@ export class WalletSynchronizer {
     this.lastCheckAt = now;
     const pool = addresses.join("|");
     let lastError: unknown;
+    let partialResult: { source: Source; fingerprint: string; snapshot: WalletSnapshot; fullAt: number } | undefined;
     for (const source of ["pearlchain", "pearlresearch"] as const) {
       const health = this.health[source];
       if (now < health.blockedUntil) continue;
@@ -49,8 +50,15 @@ export class WalletSynchronizer {
         if (needsFull) {
           onFullStart?.();
           snapshot = await this.services[source].scan(addresses, probe);
-          this.last.set(pool, { source, fingerprint: probe.fingerprint, fullAt: this.clock() });
         }
+        if (snapshot?.partial) {
+          if (!partialResult || snapshot.activities.length > partialResult.snapshot.activities.length) {
+            partialResult = { source, fingerprint: probe.fingerprint, snapshot, fullAt: this.clock() };
+          }
+          throw new Error("链上记录未完全同步，尝试备用浏览器");
+        }
+        if (!snapshot && current?.partial) throw new Error("链上记录未完全同步，尝试备用浏览器");
+        if (snapshot) this.last.set(pool, { source, fingerprint: probe.fingerprint, fullAt: this.clock() });
         health.failures = 0;
         health.blockedUntil = 0;
         const interval = source === "pearlchain" ? 5_000 : Math.max(15_000, addresses.length * 5_000);
@@ -67,6 +75,11 @@ export class WalletSynchronizer {
       }
     }
     this.nextCheckAt = Math.min(this.health.pearlchain.blockedUntil, this.health.pearlresearch.blockedUntil);
+    if (partialResult) {
+      const { source, fingerprint, snapshot, fullAt } = partialResult;
+      this.last.set(pool, { source, fingerprint, fullAt });
+      return { kind: "updated", source, snapshot };
+    }
     throw lastError instanceof Error ? lastError : new Error("链上服务暂不可用");
   }
 }

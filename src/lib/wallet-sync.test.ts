@@ -6,6 +6,28 @@ const address = "prl1p53nv89eh06ccqrc40dpnugxm5gd780xh8pnv577szpdnd33l7weszyyljq
 const snapshot: WalletSnapshot = { balanceGrains: 1n, pendingGrains: 0n, utxos: [], activities: [], partial: false, updatedAt: 1 };
 
 describe("wallet polling and failover", () => {
+  it("tries the backup when the primary returns an incomplete history with HTTP success", async () => {
+    let now = 1000;
+    const primary = { probe: vi.fn(async () => ({ fingerprint: 'primary' })), scan: vi.fn(async () => ({ ...snapshot, partial: true })) };
+    const backup = { probe: vi.fn(async () => ({ fingerprint: 'backup' })), scan: vi.fn(async () => snapshot) };
+    const sync = new WalletSynchronizer({ pearlchain: primary, pearlresearch: backup }, () => now);
+    const result = await sync.check([address], null, true);
+    expect(result).toMatchObject({ kind: 'updated', source: 'pearlresearch', snapshot: { partial: false } });
+    now += 15_000;
+    expect((await sync.check([address], snapshot)).source).toBe('pearlresearch');
+    expect(primary.scan).toHaveBeenCalledTimes(1);
+    expect(backup.scan).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves the incomplete flag when neither browser can produce complete records", async () => {
+    const partial = { ...snapshot, partial: true };
+    const sync = new WalletSynchronizer({
+      pearlchain: { probe: async () => ({ fingerprint: 'primary' }), scan: async () => partial },
+      pearlresearch: { probe: async () => ({ fingerprint: 'backup' }), scan: async () => { throw new Error('offline'); } },
+    }, () => 1000);
+    expect(await sync.check([address], null, true)).toMatchObject({ kind: 'updated', source: 'pearlchain', snapshot: { partial: true } });
+  });
+
   it("checks every five seconds but only reloads history when the probe changes", async () => {
     let now = 1_000;
     let fingerprint = "first";

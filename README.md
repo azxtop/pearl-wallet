@@ -1,4 +1,4 @@
-# Pearl Wallet 0.2.45
+# Pearl Wallet 0.2.46
 
 **官方网站：** https://pearlwallet.az1993.xyz/ · **Android 下载：** https://github.com/azxtop/pearl-wallet/releases
 
@@ -38,7 +38,7 @@ cd android
 ./gradlew.bat assembleDebug assembleRelease
 ```
 
-APK 位于 `releases/`。`PearlWallet-0.2.45-debug.apk` 可覆盖此前安装的 debug 版；`PearlWallet-0.2.45-release.apk` 使用独立正式签名，不能直接覆盖 debug 版。切换签名前先备份助记词，并确认可恢复钱包。
+APK 位于 `releases/`。`PearlWallet-0.2.46-debug.apk` 可覆盖此前安装的 debug 版；`PearlWallet-0.2.46-release.apk` 使用独立正式签名，不能直接覆盖 debug 版。切换签名前先备份助记词，并确认可恢复钱包。
 
 正式签名材料在 `private/pearlwallet-release.jks` 和 `android/release-signing.properties`，两者已被 `.gitignore` 排除。**必须一起离线备份**；丢失签名密钥后无法为已安装的正式版发布可覆盖更新。
 
@@ -59,6 +59,8 @@ WPRL 行情使用以太坊主网 Uniswap V3 的 WPRL/USDT 交易池 `0x89a67c6de
 Hyperliquid 只读行情默认使用 EntropyIO 的 HIP-3 `io:PRL` 永续合约，抵押与计价币为 USDC，在 App 显示为 PRL/USDC。服务端用一条上游 WebSocket 订阅 1 分钟 K 线、L2 盘口、成交和资产上下文，再通过 `/api/hyperliquid/stream` 分发给 Market 前台；`/api/hyperliquid/overview`、`/api/hyperliquid/candles?interval=1m` 提供 REST 兜底。服务端先从官方 `candleSnapshot` 补最近最多 5000 根 1 分钟 K 线，此后通过实时推送与每两分钟补漏，在 `/var/lib/pearlwallet/hyperliquid-market.sqlite` 长期保存分钟线并汇总为 5 分钟至日线。供应商只能补最近约 5000 根，长时间停机超出此窗口会留下可见的时间缺口。默认逐笔转发成交；Hyperliquid 页达到 100 个连接或出站行情持续超过 5 Mbps 一分钟时，每秒只向客户端发送最新最多 10 笔并标明跳过数量；连接低于 60 且低于 2 Mbps 持续五分钟后恢复逐笔。慢客户端单独降采样。原 BTC 示例 K 线与新 PRL K 线按合约标识分别存储；服务端可用 `HYPERLIQUID_COIN` 和 `HYPERLIQUID_DEX` 修改订阅市场。
 
 Gate 现货源使用 `PEARL_USDT` 公开行情，不需要 API Key。服务端通过一条 Gate WebSocket 订阅行情、成交、六种周期 K 线和盘口增量；盘口使用自带初始快照的 V2 400 档推送，发现序号缺口后重新订阅，REST 只作断线兜底。`/api/gate/overview`、`/api/gate/candles?interval=1m`、`/api/gate/depth`、`/api/gate/trades` 提供概览、K 线、完整盘口和可筛选的公开成交；`/api/gate/stream`、`/api/gate/depth-stream` 提供推送。K 线在 `gate-pearl-market.sqlite` 长期保存，公开成交沿用服务器 30 天保存策略；App 分源缓存并预取各周期。设置 `GATE_ENABLED=0` 可关闭采集。
+
+钱包交易历史按浏览器实际页数完整读取，不再截断到前 1,000 笔；返回数据不完整时尝试备用浏览器。读取期间索引变化、分页重复或提前为空仍会保留不完整标记，并暂停转账。
 
 ## 已知限制
 
