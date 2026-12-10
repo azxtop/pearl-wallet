@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 const { post } = vi.hoisted(() => ({ post: vi.fn().mockResolvedValue({ status: 204 }) }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, CapacitorHttp: { post } }));
+// Preserve coverage for the historical opt-in configuration.
+vi.mock('./features', () => ({ MARKET_ENABLED: true }));
 import { createMarketUsageTracker, MARKET_USAGE_TIMESTAMP_KEY } from './market-usage';
 
 function storage() {

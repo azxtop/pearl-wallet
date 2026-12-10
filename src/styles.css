@@ -50,6 +50,7 @@ h2 { font-size: 20px; font-weight: 650; letter-spacing: -.025em; }
 .empty-card { border: 1px solid #e0e4ea; border-radius: 16px; padding: 28px; background: #fff; color: #7a8699; text-align: center; }
 .bottom-nav { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; height: calc(74px + env(safe-area-inset-bottom)); padding: 7px 16px max(env(safe-area-inset-bottom), 8px); background: #fff; border-top: 1px solid #e3e7ec; box-shadow: 0 -6px 22px #11182708; }
 .bottom-nav button { width: min(33.33%, 190px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: transparent; border: 0; color: #8a95a4; font-size: 11px; font-weight: 600; }
+.bottom-nav.wallet-only-nav button { width: min(50%, 190px); }
 .bottom-nav button.selected { color: #101827; }
 .bottom-nav button.selected svg { stroke-width: 2.2; }
 .onboarding { padding: 42px 0 28px; }

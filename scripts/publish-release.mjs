@@ -22,11 +22,12 @@ if (localTag.status !== 0 || localTag.stdout.trim() !== commit) throw new Error(
 const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'PearlWalletRelease' };
 const notes = `Pearl Wallet ${version} 预发布版
 
-- 修复钱包交易历史超过 1,000 笔后一直显示“链上记录未完全同步”的问题。
-- Pearlchain 与 PearlResearch 均按实际页数读取全部交易，不再限制为前 20 页。
-- 主源返回不完整记录时尝试备用浏览器；分页重复、提前为空或索引变化时仍保留不完整标记，维持余额校验与转账保护。
+- 隐藏 Market 页面和入口，底部导航仅保留 Wallet 与 Setting。
+- 停止自建行情服务的 HTTP 请求、WebSocket 连接和活跃上报，不再初始化统计时间戳。
+- 版本检查、APK 下载仅使用 GitHub，移除旧服务器备用请求与设置中的失效官网入口。
+- 钱包继续直连公共链上浏览器，保留 v0.2.46 的完整交易记录同步修复。
 
-验证：160 项测试通过，类型检查、Android 构建及正式版签名校验通过；真实公开地址的超过 1,000 笔交易完整同步验证通过，未签名或广播交易。
+验证：164 项测试通过，类型检查、Android 构建及正式版签名校验通过。
 
 此版本经过有范围的技术复核，尚不属于第三方独立安全审计，也未完成真实主网转账测试。
 APK 与旧正式版签名一致，可覆盖升级并保留钱包数据。debug 版签名不同，请勿通过卸载旧钱包来切换版本；先确保助记词已离线备份。

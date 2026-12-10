@@ -20,10 +20,8 @@ public class UpdateInstallerPlugin extends Plugin {
     @PluginMethod
     public void install(PluginCall call) {
         String url = call.getString("url", "");
-        String backupUrl = call.getString("backupUrl", "");
         String expected = call.getString("sha256", "");
         if (!url.matches("https://github\\.com/azxtop/pearl-wallet/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/PearlWallet-[0-9]+\\.[0-9]+\\.[0-9]+-release\\.apk")
-                || !backupUrl.matches("https://pearlwallet\\.az1993\\.xyz/releases/PearlWallet-[0-9]+\\.[0-9]+\\.[0-9]+-release\\.apk")
                 || !expected.matches("(?i)[0-9a-f]{64}")) {
             call.reject("安装包地址无效");
             return;
@@ -31,18 +29,7 @@ public class UpdateInstallerPlugin extends Plugin {
         new Thread(() -> {
             File apk = new File(getContext().getCacheDir(), "pearl-update.apk");
             try {
-                Exception lastError = null;
-                for (String candidate : new String[]{url, backupUrl}) {
-                    try {
-                        downloadAndVerify(apk, candidate, expected, candidate.equals(url));
-                        lastError = null;
-                        break;
-                    } catch (Exception error) {
-                        apk.delete();
-                        lastError = error;
-                    }
-                }
-                if (lastError != null) throw new Exception("GitHub 与备用服务器下载失败：" + lastError.getMessage());
+                downloadAndVerify(apk, url, expected);
                 Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri, "application/vnd.android.package-archive");
@@ -58,7 +45,7 @@ public class UpdateInstallerPlugin extends Plugin {
         }).start();
     }
 
-    private void downloadAndVerify(File apk, String source, String expected, boolean github) throws Exception {
+    private void downloadAndVerify(File apk, String source, String expected) throws Exception {
         URL current = new URL(source);
         for (int redirects = 0; redirects <= 5; redirects++) {
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
@@ -69,7 +56,7 @@ public class UpdateInstallerPlugin extends Plugin {
                 int status = connection.getResponseCode();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String location = connection.getHeaderField("Location");
-                    if (!github || location == null) throw new Exception("下载跳转无效");
+                    if (location == null) throw new Exception("下载跳转无效");
                     URL next = new URL(current, location);
                     if (!"https".equalsIgnoreCase(next.getProtocol())
                             || !("github.com".equalsIgnoreCase(next.getHost())

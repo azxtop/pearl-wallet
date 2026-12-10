@@ -8,12 +8,19 @@ const manifest = { version: '0.2.44', apkUrl: 'https://pearlwallet.az1993.xyz/re
   githubApkUrl: 'https://github.com/azxtop/pearl-wallet/releases/download/v0.2.44/PearlWallet-0.2.44-release.apk', sha256: 'a'.repeat(64) };
 afterEach(() => { get.mockReset(); });
 
-it('uses the server backup when GitHub is unavailable and shares concurrent checks', async () => {
-  get.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ status: 200, data: manifest });
+it('checks GitHub only and shares concurrent checks', async () => {
+  get.mockResolvedValueOnce({ status: 200, data: manifest });
   const first = loadLatestUpdate(), second = loadLatestUpdate();
   expect(first).toBe(second);
   expect((await first).version).toBe('0.2.44');
   expect(get.mock.calls.map(([options]) => options.url)).toEqual([...UPDATE_MANIFEST_URLS]);
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
+it('does not contact the retired server after a GitHub failure', async () => {
+  get.mockRejectedValue(new Error('offline'));
+  await expect(loadLatestUpdate()).rejects.toThrow('更新服务不可用');
+  expect(get.mock.calls.map(([options]) => options.url)).toEqual(['https://raw.githubusercontent.com/azxtop/pearl-wallet/main/server/update.json']);
 });
 
 it('does not offer an update with a substituted APK location', async () => {

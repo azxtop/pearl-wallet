@@ -10,7 +10,7 @@ import { loadLatestUpdate } from "./lib/update-check";
 import { useUpdateNotice } from "./lib/use-update-notice";
 import { UpdateNotice } from "./UpdateNotice";
 import { useGateMarket } from "./lib/use-gate-market";
-import { createMarketUsageTracker } from "./lib/market-usage";
+import { MARKET_ENABLED } from "./lib/features";
 import { loadPendingOutgoing, pendingFromBroadcast, projectWalletSnapshot, reconcilePendingOutgoing, savePendingOutgoing, type PendingOutgoing } from "./lib/pending-outgoing";
 import { auditPendingOutgoing, type PendingAudit } from "./lib/pending-recovery";
 import { broadcastViaExplorer } from "./lib/explorer";
@@ -63,8 +63,7 @@ function loadPersonalChartRange(): PersonalTradeRange {
 }
 type WalletPage = "home" | "send" | "receive" | "history";
 const UNLOCK_KEY = "pearl-wallet-require-unlock-v1";
-const APP_VERSION = "0.2.46";
-const PROJECT_URL = "https://pearlwallet.az1993.xyz/";
+const APP_VERSION = "0.2.47";
 const SOURCE_URL = "https://github.com/azxtop/pearl-wallet";
 const CONTACT_EMAIL = "az1993515909@gmail.com";
 const DONATION_ADDRESS = "prl1pm2u7jht5vqqw32k5e2m87dpwhavwwrjnd6d7tjtpsv3l8qzzgdds8d449j";
@@ -575,8 +574,6 @@ export default function App() {
     return localStorage.getItem(UNLOCK_KEY) === "false" && active?.kind === "wallet" && active.addresses.length ? active.addresses : null;
   });
   const [tab, setTab] = useState<Tab>("wallet");
-  const [marketUsage] = useState(createMarketUsageTracker);
-  useEffect(() => { marketUsage.enter(tab, !document.hidden); }, [tab, marketUsage]);
   const [marketSource, setMarketSource] = useState<MarketSource>(() => { const source = localStorage.getItem("pearl-market-source-v1"); return source === "wprl" || source === "hyperliquid" || source === "lighter" || source === "aster" || source === "gate" ? source : "safetrade"; });
   const [walletPage, setWalletPage] = useState<WalletPage>("home");
   const [snapshotCache, setSnapshotCache] = useState<SnapshotCache>(loadSnapshotCache);
@@ -635,7 +632,7 @@ export default function App() {
   const [safeSecret, setSafeSecret] = useState("");
   const [connectingSafeTrade, setConnectingSafeTrade] = useState(false);
   const [interval, setIntervalValue] = useState<Interval>("1m");
-  const gate = useGateMarket(tab === "market" && marketSource === "gate", interval);
+  const gate = useGateMarket(MARKET_ENABLED && tab === "market" && marketSource === "gate", interval);
   const [lighterChartClock, setLighterChartClock] = useState(() => Date.now());
   const activeInterval = useRef(interval);
   activeInterval.current = interval;
@@ -894,7 +891,7 @@ export default function App() {
   useEffect(() => { saveLighterMarketCache(lighterMarket); }, [lighterMarket]);
   useEffect(() => { saveAsterMarketCache(asterMarket); }, [asterMarket]);
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "lighter") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "lighter") return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       setLighterChartClock(Date.now());
@@ -1112,7 +1109,7 @@ export default function App() {
   useEffect(() => { setPersonalTradeHistory(null); setPersonalTradeError(""); }, [connectionToken]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "safetrade" || !connectionToken || !showPersonalTrades) return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "safetrade" || !connectionToken || !showPersonalTrades) return;
     let stopped = false;
     let pending = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -1233,7 +1230,7 @@ export default function App() {
   }, [tab, addresses, backupMnemonic, addingProfile, activeProfile, setupMode, showMnemonic]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "safetrade") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "safetrade") return;
     let socket: WebSocket | null = null;
     let reconnect: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -1321,7 +1318,7 @@ export default function App() {
   }, [interval]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "safetrade") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "safetrade") return;
     void refreshOverview();
     const timer = setInterval(() => {
       if (document.hidden) return;
@@ -1334,7 +1331,7 @@ export default function App() {
   }, [tab, marketSource, refreshOverview]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "safetrade") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "safetrade") return;
     setCandleError("");
     void refreshCandles(interval);
     const timer = setInterval(() => {
@@ -1348,7 +1345,7 @@ export default function App() {
   }, [tab, marketSource, interval, refreshCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "safetrade" || !currentSeries) return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "safetrade" || !currentSeries) return;
     let canceled = false;
     const timer = setTimeout(() => {
       void (async () => {
@@ -1363,7 +1360,7 @@ export default function App() {
   }, [tab, marketSource, interval, !!currentSeries, refreshCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "wprl") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "wprl") return;
     let socket: WebSocket | null = null;
     let reconnect: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -1444,14 +1441,14 @@ export default function App() {
   }, [tab, marketSource, refreshWprlOverview, refreshWprlCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "wprl") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "wprl") return;
     const socket = wprlSocket.current;
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "subscribe", interval }));
     void refreshWprlCandles(interval);
   }, [tab, marketSource, interval, refreshWprlCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "hyperliquid") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "hyperliquid") return;
     let socket: WebSocket | null = null;
     let reconnect: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -1530,14 +1527,14 @@ export default function App() {
   }, [tab, marketSource, refreshHyperliquidOverview, refreshHyperliquidCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "hyperliquid") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "hyperliquid") return;
     const socket = hyperliquidSocket.current;
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "subscribe", interval }));
     void refreshHyperliquidCandles(interval);
   }, [tab, marketSource, interval, refreshHyperliquidCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "lighter") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "lighter") return;
     let socket: WebSocket | null = null;
     let reconnect: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -1616,14 +1613,14 @@ export default function App() {
   }, [tab, marketSource, refreshLighterOverview, refreshLighterCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "lighter") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "lighter") return;
     const socket = lighterSocket.current;
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "subscribe", interval }));
     void refreshLighterCandles(interval);
   }, [tab, marketSource, interval, refreshLighterCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "aster") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "aster") return;
     let socket: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -1694,14 +1691,14 @@ export default function App() {
   }, [tab, marketSource, refreshAsterOverview, refreshAsterCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "aster") return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "aster") return;
     const socket = asterSocket.current;
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "subscribe", interval }));
     void refreshAsterCandles(interval);
   }, [tab, marketSource, interval, refreshAsterCandles]);
 
   useEffect(() => {
-    if (tab !== "market" || marketSource !== "safetrade" || !connectionToken) return;
+    if (!MARKET_ENABLED || tab !== "market" || marketSource !== "safetrade" || !connectionToken) return;
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -2216,7 +2213,7 @@ export default function App() {
     installingUpdate.current = true; setUpdateBusy(true); setUpdateInstallError("");
     setUpdateStatus(`正在下载 ${manifest.version}…`);
     try {
-      await installUpdate(manifest.apkUrl, manifest.backupApkUrl, manifest.sha256);
+      await installUpdate(manifest.apkUrl, manifest.sha256);
       setUpdateStatus("请按系统提示安装更新");
       updateNotice.dismiss();
     } catch (failure) {
@@ -2430,9 +2427,9 @@ export default function App() {
         })}</div>}
       </section>}
 
-      {tab === "market" && fullBookOpen && <FullOrderBook source={marketSource as TradeSource} symbol={activeSymbol} quote={activeQuote} onBack={closeMarketDetail} />}
-      {tab === "market" && tradeHistoryOpen && <TradeHistoryPage source={marketSource as TradeSource} symbol={activeSymbol} quote={activeQuote} onBack={closeMarketDetail} />}
-      {tab === "market" && !fullBookOpen && !tradeHistoryOpen && <section className="trade-page">
+      {MARKET_ENABLED && tab === "market" && fullBookOpen && <FullOrderBook source={marketSource as TradeSource} symbol={activeSymbol} quote={activeQuote} onBack={closeMarketDetail} />}
+      {MARKET_ENABLED && tab === "market" && tradeHistoryOpen && <TradeHistoryPage source={marketSource as TradeSource} symbol={activeSymbol} quote={activeQuote} onBack={closeMarketDetail} />}
+      {MARKET_ENABLED && tab === "market" && !fullBookOpen && !tradeHistoryOpen && <section className="trade-page">
         <div className="pair-head"><button type="button" className="market-pair-picker" onClick={() => { setSourcePickerOpen(true); void refreshOverview(); void refreshWprlOverview(); void refreshHyperliquidOverview(); void refreshLighterOverview(); void refreshAsterOverview(); void gate.refreshOverview(); }} aria-label="选择行情来源"><h1>{activeExchange?.pair ?? `${activeSymbol}/${activeQuote}`} <Icon name="chevron" size={18} /></h1><small>{isGate ? "Gate 现货" : isAster ? "Aster 永续 · 只读行情" : isLighter ? "Lighter 永续 · 只读行情" : isHyperliquid ? "Hyperliquid 永续 · 只读行情" : isWprl ? "以太坊 · Uniswap V3" : "SafeTrade 现货"}</small></button><button className="market-refresh" aria-label="刷新行情" onClick={() => { if (isGate) { void gate.refreshOverview(); void gate.refreshCandles(interval); } else if (isAster) { void refreshAsterOverview(); void refreshAsterCandles(interval); } else if (isLighter) { void refreshLighterOverview(); void refreshLighterCandles(interval); } else if (isHyperliquid) { void refreshHyperliquidOverview(); void refreshHyperliquidCandles(interval); } else if (isWprl) { void refreshWprlOverview(); void refreshWprlCandles(interval); } else refreshExchange(); }}><Icon name="refresh" size={19} /></button></div>
         <div className="market-summary"><div className="market-last"><strong className={(activeExchange?.stats24h?.changePercent ?? 0) >= 0 ? "positive" : "negative"}>{marketNumber(activeExchange?.price, isHyperliquid ? 5 : isLighter ? 4 : 8)}</strong><span>{activeQuote} <em className={(activeExchange?.stats24h?.changePercent ?? 0) >= 0 ? "positive" : "negative"}>{activeExchange?.stats24h?.changePercent == null ? "" : `${activeExchange.stats24h.changePercent >= 0 ? "+" : ""}${activeExchange.stats24h.changePercent.toFixed(2)}%`}</em></span></div><div className="market-stats"><div><span>{isPerp ? "标记价格" : "24h 最高"}</span><strong>{marketNumber(isPerp ? perpOverview?.markPrice : activeExchange?.stats24h?.high, isHyperliquid ? 5 : isLighter ? 4 : 8)}</strong></div><div><span>{isPerp ? "预言机价格" : "24h 最低"}</span><strong>{marketNumber(isPerp ? perpOverview?.oraclePrice : activeExchange?.stats24h?.low, isHyperliquid ? 5 : isLighter ? 4 : 8)}</strong></div><div><span>{isPerp ? "持仓量" : isWprl ? "池流动性" : "24h 成交量"}</span><strong>{isPerp ? `${compactMarketNumber(perpOverview?.openInterest)} ${activeSymbol}` : isWprl ? `${compactMarketNumber(wprlOverview?.liquidityUsd)} USD` : `${compactMarketNumber(activeExchange?.stats24h?.volume)} ${activeSymbol}`}</strong></div><div><span>{isPerp ? "资金费率" : "24h 成交额"}</span><strong>{isPerp ? perpOverview?.funding == null ? "—" : `${(perpOverview.funding * 100).toFixed(4)}%` : `${compactMarketNumber(activeExchange?.stats24h?.turnover)} ${isWprl && wprlOverview?.statsSource !== "recorded" ? "USD" : "USDT"}`}</strong></div></div></div>
         <div className="intervals">{INTERVALS.map((option) => <button key={option.id} className={interval === option.id ? "active" : ""} onClick={() => setIntervalValue(option.id)}>{option.label}</button>)}</div>
@@ -2459,7 +2456,7 @@ export default function App() {
           {addresses && !watchMode && <button className="lock-button" onClick={lockWallet}><Icon name="lock" size={19} /> 立即锁定钱包</button>}
         </>}
         <div className="settings-card"><div className="settings-title"><Icon name="refresh" /><div><strong>版本 {APP_VERSION}</strong></div></div><button className="secondary wide" disabled={updateBusy} onClick={checkUpdate}>检查更新</button>{updateStatus && <p className="update-status">{updateStatus}</p>}</div>
-        <div className="settings-card"><div className="settings-title"><Icon name="wallet" /><div><strong>项目与支持</strong></div></div><div className="settings-links"><a href={PROJECT_URL} target="_blank" rel="noopener noreferrer">官方网站 <span aria-hidden="true">↗</span></a><a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">GitHub 源码 <span aria-hidden="true">↗</span></a><a href={`mailto:${CONTACT_EMAIL}`}>联系邮箱 <span>{CONTACT_EMAIL}</span></a></div><div className="donation-block"><span>PRL 捐赠地址</span><button type="button" className="donation-copy" onClick={() => copy(DONATION_ADDRESS, "捐赠地址已复制")} aria-label="复制 PRL 捐赠地址"><span>{DONATION_ADDRESS}</span><Icon name="copy" size={18} /></button></div></div>
+        <div className="settings-card"><div className="settings-title"><Icon name="wallet" /><div><strong>项目与支持</strong></div></div><div className="settings-links"><a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">GitHub 源码 <span aria-hidden="true">↗</span></a><a href={`mailto:${CONTACT_EMAIL}`}>联系邮箱 <span>{CONTACT_EMAIL}</span></a></div><div className="donation-block"><span>PRL 捐赠地址</span><button type="button" className="donation-copy" onClick={() => copy(DONATION_ADDRESS, "捐赠地址已复制")} aria-label="复制 PRL 捐赠地址"><span>{DONATION_ADDRESS}</span><Icon name="copy" size={18} /></button></div></div>
       </section>}
     </main>
     {walletRemovalOpen && activeProfile?.kind === "wallet" && <div className="sheet-backdrop" onClick={closeWalletRemoval}>
@@ -2503,7 +2500,7 @@ export default function App() {
         {addingAddress ? <form className="address-entry-form" onSubmit={saveAddressEntry}><h3>{editingAddress ? "编辑地址" : "添加地址"}</h3><input value={entryAddress} onChange={(event) => setEntryAddress(event.target.value)} placeholder="Pearl 主网地址" autoComplete="off" spellCheck={false} aria-label="新地址" /><input value={entryNote} onChange={(event) => setEntryNote(event.target.value)} placeholder="备注，例如交易所或朋友" maxLength={50} aria-label="地址备注" />{addressBookError && <p role="alert">{addressBookError}</p>}<div><button type="button" onClick={() => { setAddingAddress(false); setEditingAddress(null); setAddressBookError(""); }}>取消</button><button type="submit">保存</button></div></form> : <button type="button" className="add-address-button" onClick={() => { setAddingAddress(true); setEditingAddress(null); setEntryAddress(""); setEntryNote(""); setAddressBookError(""); }}>＋ 添加地址</button>}
       </section>
     </div>}
-    {sourcePickerOpen && <div className="sheet-backdrop" onClick={() => setSourcePickerOpen(false)}>
+    {MARKET_ENABLED && sourcePickerOpen && <div className="sheet-backdrop" onClick={() => setSourcePickerOpen(false)}>
       <section className="picker-sheet source-sheet" role="dialog" aria-modal="true" aria-label="选择行情来源" onClick={(event) => event.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-heading"><h2>选择行情</h2><button type="button" onClick={() => setSourcePickerOpen(false)}>关闭</button></div>
@@ -2513,6 +2510,6 @@ export default function App() {
     </div>}
     {tab !== "wallet" && updateNotice.available && <UpdateNotice version={updateNotice.available.version} busy={updateBusy} error={updateInstallError} onLater={() => { updateNotice.dismiss(); setUpdateInstallError(""); }} onUpdate={() => { if (updateNotice.available) void beginUpdate(updateNotice.available); }} />}
     {(error || notice) && <div className={error ? "toast error" : "toast"} role="status">{error || notice}<button onClick={() => { setError(""); setNotice(""); }}>×</button></div>}
-    <nav className="bottom-nav" aria-label="主导航"><button className={tab === "wallet" ? "selected" : ""} onClick={() => { setTab("wallet"); setError(""); }}><Icon name="wallet" size={22} /><span>Wallet</span></button><button className={tab === "market" ? "selected" : ""} onClick={() => { setTab("market"); setError(""); }}><Icon name="chart" size={22} /><span>Market</span></button><button className={tab === "setting" ? "selected" : ""} onClick={() => { setTab("setting"); setError(""); }}><Icon name="setting" size={22} /><span>Setting</span></button></nav>
+    <nav className={`bottom-nav${MARKET_ENABLED ? "" : " wallet-only-nav"}`} aria-label="主导航"><button className={tab === "wallet" ? "selected" : ""} onClick={() => { setTab("wallet"); setError(""); }}><Icon name="wallet" size={22} /><span>Wallet</span></button>{MARKET_ENABLED && <button className={tab === "market" ? "selected" : ""} onClick={() => { setTab("market"); setError(""); }}><Icon name="chart" size={22} /><span>Market</span></button>}<button className={tab === "setting" ? "selected" : ""} onClick={() => { setTab("setting"); setError(""); }}><Icon name="setting" size={22} /><span>Setting</span></button></nav>
   </div>;
 }

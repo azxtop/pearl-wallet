@@ -1,4 +1,5 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { MARKET_ENABLED } from './features';
 
 export type MarketData = {
   pair: string;
@@ -42,6 +43,7 @@ export const saveConnectionToken = (token: string) => localStorage.setItem(TOKEN
 export const clearConnectionToken = () => localStorage.removeItem(TOKEN_KEY);
 
 async function request<T>(url: string, method = 'GET', data?: object, token?: string): Promise<T> {
+  if (!MARKET_ENABLED) throw new Error('行情服务已停用');
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (data) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -59,28 +61,33 @@ async function request<T>(url: string, method = 'GET', data?: object, token?: st
 export const loadMarket = (interval: string) => request<MarketData>(`${API_URL}?interval=${encodeURIComponent(interval)}`);
 export const loadMarketOverview = () => request<MarketOverview>(`${API_URL}/overview`);
 export const loadMarketCandles = (interval: string) => request<CandleSeries>(`${API_URL}/candles?interval=${encodeURIComponent(interval)}`);
-export const openMarketStream = () => new WebSocket(`${API_URL.replace(/^http/, 'ws')}/stream`);
+function openStream(url: string, protocols?: string[]): WebSocket {
+  if (!MARKET_ENABLED) throw new Error('行情服务已停用');
+  return new WebSocket(url, protocols);
+}
+
+export const openMarketStream = () => openStream(`${API_URL.replace(/^http/, 'ws')}/stream`);
 export const loadFullDepth = (source: TradeSource = 'safetrade') => request<import('./full-depth').DepthSnapshot>(`${sourceUrl(source)}/depth`);
-export const openFullDepthStream = (source: TradeSource = 'safetrade') => new WebSocket(`${sourceUrl(source).replace(/^http/, 'ws')}/depth-stream`);
+export const openFullDepthStream = (source: TradeSource = 'safetrade') => openStream(`${sourceUrl(source).replace(/^http/, 'ws')}/depth-stream`);
 export const loadTradeHistory = (source: TradeSource, filters: Record<string, string>) => request<TradeHistoryPage>(`${sourceUrl(source)}/trades?${new URLSearchParams(filters)}`);
 export const loadWprlOverview = () => request<MarketOverview>(`${WPRL_API_URL}/overview`);
 export const loadWprlCandles = (interval: string) => request<CandleSeries>(`${WPRL_API_URL}/candles?interval=${encodeURIComponent(interval)}`);
-export const openWprlStream = () => new WebSocket(`${WPRL_API_URL.replace(/^http/, 'ws')}/stream`);
+export const openWprlStream = () => openStream(`${WPRL_API_URL.replace(/^http/, 'ws')}/stream`);
 export const loadHyperliquidOverview = () => request<MarketOverview>(`${HYPERLIQUID_API_URL}/overview`);
 export const loadHyperliquidCandles = (interval: string) => request<CandleSeries>(`${HYPERLIQUID_API_URL}/candles?interval=${encodeURIComponent(interval)}`);
-export const openHyperliquidStream = () => new WebSocket(`${HYPERLIQUID_API_URL.replace(/^http/, 'ws')}/stream`);
+export const openHyperliquidStream = () => openStream(`${HYPERLIQUID_API_URL.replace(/^http/, 'ws')}/stream`);
 export const loadLighterOverview = () => request<MarketOverview>(`${LIGHTER_API_URL}/overview`);
 export const loadLighterCandles = (interval: string) => request<CandleSeries>(`${LIGHTER_API_URL}/candles?interval=${encodeURIComponent(interval)}`);
-export const openLighterStream = () => new WebSocket(`${LIGHTER_API_URL.replace(/^http/, 'ws')}/stream`);
+export const openLighterStream = () => openStream(`${LIGHTER_API_URL.replace(/^http/, 'ws')}/stream`);
 export const loadAsterOverview = () => request<MarketOverview>(`${ASTER_API_URL}/overview`);
 export const loadAsterCandles = (interval: string) => request<CandleSeries>(`${ASTER_API_URL}/candles?interval=${encodeURIComponent(interval)}`);
-export const openAsterStream = () => new WebSocket(`${ASTER_API_URL.replace(/^http/, 'ws')}/stream`);
+export const openAsterStream = () => openStream(`${ASTER_API_URL.replace(/^http/, 'ws')}/stream`);
 export const loadGateOverview = () => request<MarketOverview>(`${GATE_API_URL}/overview`);
 export const loadGateCandles = (interval: string) => request<CandleSeries>(`${GATE_API_URL}/candles?interval=${encodeURIComponent(interval)}`);
-export const openGateStream = () => new WebSocket(`${GATE_API_URL.replace(/^http/, 'ws')}/stream`);
+export const openGateStream = () => openStream(`${GATE_API_URL.replace(/^http/, 'ws')}/stream`);
 export const connectAccount = (key: string, secret: string) => request<{ token: string }>(`${API_URL}/connection`, 'POST', { key, secret });
 export const loadAccount = (token: string) => request<AccountData>(`${API_URL}/account`, 'GET', undefined, token);
 export const loadPersonalTrades = (token: string) => request<PersonalTradeHistory>(`${API_URL}/personal-trades`, 'GET', undefined, token);
 export const accountStreamTicket = (token: string) => request<{ ticket: string }>(`${API_URL}/account-stream-ticket`, 'POST', undefined, token);
-export const openAccountStream = (ticket: string) => new WebSocket(`${API_URL.replace(/^http/, 'ws')}/account-stream`, ['pearl-v1', `ticket.${ticket}`]);
+export const openAccountStream = (ticket: string) => openStream(`${API_URL.replace(/^http/, 'ws')}/account-stream`, ['pearl-v1', `ticket.${ticket}`]);
 export const disconnectAccount = (token: string) => request<{ disconnected: boolean }>(`${API_URL}/account`, 'DELETE', undefined, token);

@@ -12,7 +12,7 @@ export function loadLatestUpdate(): Promise<UpdateManifest> {
           : await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(async (result) => ({ status: result.status, data: await result.text() }));
         if (response.status !== 200) continue;
         return parseUpdateManifest(response.data);
-      } catch { /* Try the backup manifest. */ }
+      } catch { /* Update failure stays silent until the caller handles it. */ }
     }
     throw new Error('更新服务不可用');
   })().finally(() => { pending = null; });

@@ -1,4 +1,5 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { MARKET_ENABLED } from './features';
 
 export const MARKET_USAGE_TIMESTAMP_KEY = 'pearl-market-first-run-at-v1';
 const ENDPOINT = 'https://pearlwallet.az1993.xyz/api/market-usage';
@@ -36,7 +37,7 @@ export function createMarketUsageTracker(options: {
   now?: () => number;
   report?: Report;
 } = {}) {
-  const enabled = options.native ?? Capacitor.isNativePlatform();
+  const enabled = MARKET_ENABLED && (options.native ?? Capacitor.isNativePlatform());
   let timestamp: number | null = null;
   try {
     if (enabled) timestamp = firstRunTimestamp(options.storage ?? localStorage, options.now ?? Date.now);

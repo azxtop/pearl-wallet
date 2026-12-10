@@ -1,12 +1,12 @@
-# Pearl Wallet 0.2.46
+# Pearl Wallet 0.2.47
 
-**官方网站：** https://pearlwallet.az1993.xyz/ · **Android 下载：** https://github.com/azxtop/pearl-wallet/releases
+**项目主页：** https://github.com/azxtop/pearl-wallet · **Android 下载：** https://github.com/azxtop/pearl-wallet/releases
 
 **PRL 捐赠地址：** `prl1pm2u7jht5vqqw32k5e2m87dpwhavwwrjnd6d7tjtpsv3l8qzzgdds8d449j`
 
 当前支持助记词导入，尚不支持单独私钥导入。应用未经独立安全审计；只需查看余额与交易时，建议使用观察地址。
 
-Pearl 主网安卓钱包。Wallet 显示链上余额与交易、收款和转账；Market 可切换 SafeTrade、Gate PEARL/USDT 现货、以太坊 Uniswap V3 WPRL/USDT、Hyperliquid PRL/USDC 永续、Lighter PRL/USDC 永续与 Aster PEARL/USDT 永续，SafeTrade 还可只读展示 PEARL、USDT 余额；Setting 管理解锁、指纹、密码、备份和版本。
+Pearl 主网安卓钱包。当前提供 Wallet 与 Setting：查看链上余额和交易、收款、转账，以及管理钱包、指纹、密码、备份和版本。自建行情服务器已退订，Market 入口与行情活跃统计已停用。钱包直接使用公共链上浏览器，版本检查和 APK 下载仅使用 GitHub。
 
 ## 已实现
 
@@ -21,9 +21,9 @@ Pearl 主网安卓钱包。Wallet 显示链上余额与交易、收款和转账�
 - 转账广播成功后，在本机保存交易 ID、所花输入和找零金额；浏览器尚未列出 0 确认转出时，Activity 立即显示待确认记录，余额显示估算找零，并阻止复用已广播的输入。浏览器同步完成后以链上数据为准。
 - 发送页显示钱包余额、按当前费率计算的最多可发送金额、25%/50%/75%/MAX 快捷金额与经济/标准/优先三档费率。费率分别为 1/2/4 grains/vB，预览按所选费率构造交易并显示实际估算手续费；确认速度不保证。
 - App 前台每 5 秒用主浏览器扫描余额和 UTXO，仅在结果变化时读取交易历史；尝试连接浏览器 SSE，断线后逐步延长重连时间。主浏览器请求失败后暂停 60 秒起，切到备用浏览器并放慢检查，冷却结束后自动重试主浏览器。App 进入手机后台时暂停连接与轮询，返回前台立即同步。
-- Market 页面可切换 SafeTrade、Gate PEARL/USDT 现货、以太坊 Uniswap V3 WPRL/USDT、Hyperliquid PRL/USDC 永续、Lighter PRL/USDC 永续与 Aster PEARL/USDT 永续。SafeTrade 展示 K 线、24 小时行情、左右并排买卖盘和最新成交；WPRL 展示指定链上交易池的 K 线、流动性和成交；永续来源展示公开 K 线、盘口、成交、标记价、资金费率和持仓量。K 线可切换周期、双指缩放、横向拖动和点选查看单根详情；服务器返回最近 300 根。公开行情不需要个人 API Key。用户可在 App 输入自己的 SafeTrade 只读 Key 和 Secret，服务器验证后加密保存，仅向该连接的随机令牌返回 PEARL、USDT 余额。用户可在 SafeTrade K 线设置中选择显示个人成交标记、买卖加权均价和单根 K 线的成交详情；历史成交由服务器加密保存，断开连接时删除。App 不含下单和提款功能。
-- SafeTrade 现货资产的主数字包含可用余额和挂单占用，另显示两者明细与按 PEARL/USDT 现货价计算的预估总资产（USDT）。
-- 常规页面允许系统截屏；创建和导入钱包的助记词界面，以及 Setting 中显示助记词时，Android 启用防截屏。SafeTrade 前台每 5 秒更新公开行情，服务器按端点缓存 5–10 秒；WPRL 前台接收链上成交推送，并定时核对公开行情。
+- 历史 Market 代码保留但默认停用，无行情请求或连接。原页面可切换 SafeTrade、Gate PEARL/USDT 现货、以太坊 Uniswap V3 WPRL/USDT、Hyperliquid PRL/USDC 永续、Lighter PRL/USDC 永续与 Aster PEARL/USDT 永续。SafeTrade 展示 K 线、24 小时行情、左右并排买卖盘和最新成交；WPRL 展示指定链上交易池的 K 线、流动性和成交；永续来源展示公开 K 线、盘口、成交、标记价、资金费率和持仓量。K 线可切换周期、双指缩放、横向拖动和点选查看单根详情；服务器返回最近 300 根。公开行情不需要个人 API Key。用户可在 App 输入自己的 SafeTrade 只读 Key 和 Secret，服务器验证后加密保存，仅向该连接的随机令牌返回 PEARL、USDT 余额。用户可在 SafeTrade K 线设置中选择显示个人成交标记、买卖加权均价和单根 K 线的成交详情；历史成交由服务器加密保存，断开连接时删除。App 不含下单和提款功能。
+- 历史 SafeTrade 现货资产页面（已停用）的主数字包含可用余额和挂单占用，另显示两者明细与按 PEARL/USDT 现货价计算的预估总资产（USDT）。
+- 常规页面允许系统截屏；创建和导入钱包的助记词界面，以及 Setting 中显示助记词时，Android 启用防截屏。
 - 检查 HTTPS 版本清单、下载并校验 APK 的 SHA-256，再交给 Android 安装。更新 APK 必须与已安装应用使用同一签名密钥。
 
 ## 构建
@@ -38,7 +38,7 @@ cd android
 ./gradlew.bat assembleDebug assembleRelease
 ```
 
-APK 位于 `releases/`。`PearlWallet-0.2.46-debug.apk` 可覆盖此前安装的 debug 版；`PearlWallet-0.2.46-release.apk` 使用独立正式签名，不能直接覆盖 debug 版。切换签名前先备份助记词，并确认可恢复钱包。
+APK 位于 `releases/`。`PearlWallet-0.2.47-debug.apk` 可覆盖此前安装的 debug 版；`PearlWallet-0.2.47-release.apk` 使用独立正式签名，不能直接覆盖 debug 版。切换签名前先备份助记词，并确认可恢复钱包。
 
 正式签名材料在 `private/pearlwallet-release.jks` 和 `android/release-signing.properties`，两者已被 `.gitignore` 排除。**必须一起离线备份**；丢失签名密钥后无法为已安装的正式版发布可覆盖更新。
 
@@ -46,7 +46,9 @@ APK 位于 `releases/`。`PearlWallet-0.2.46-debug.apk` 可覆盖此前安装的
 
 不要提交助记词、交易所 API 凭据、签名密钥、`.env` 文件、数据库或包含真实账户数据的日志。`private/`、`server/data/`、`releases/` 和本机构建产物已被 `.gitignore` 排除。`VITE_*` 环境变量会被打包进客户端，不能存放交易所 API 密钥或令牌。只读 API 凭据经 HTTPS 从 App 发送至服务器后仅保存在服务器，连接令牌保存在 App 本地。
 
-## SafeTrade 服务
+## 历史行情服务
+
+自建服务器已退订。以下为保留的历史服务实现，默认 App 不连接这些端点；正常使用钱包无需部署这些服务。
 
 本地执行 `npm run server` 前，设置 `PEARL_CREDENTIAL_KEY_FILE` 为一个仅服务进程可读取的文件，内容是随机 32 字节密钥的 Base64 编码；设置 `PEARL_DATA_DIR` 保存 SQLite 数据库。密钥文件丢失后，已保存的 SafeTrade 连接无法解密。默认只监听 `127.0.0.1:8787`。公开 `GET /api/safetrade/overview` 返回价格、盘口和成交，`GET /api/safetrade/candles?interval=1m` 返回指定周期 K 线；原 `GET /api/safetrade?interval=1m` 继续兼容旧版。公开数据在服务端短时缓存并后台刷新，App 会按周期保存公开 K 线，切换时先显示已有数据。`POST /api/safetrade/connection` 验证只读密钥并返回随机令牌；`GET/DELETE /api/safetrade/account` 需要令牌，分别读取 PEARL、USDT 余额（为兼容旧版 App，响应中的 PEARL 暂用 PRL 字段）和撤销连接。`GET /api/safetrade/personal-trades` 需要令牌，首次从 SafeTrade 拉取近 165 天的旧 PRL/USDT 与新 PEARL/USDT 个人成交，此后增量同步；成交记录在服务端 SQLite 中加密保存，断开连接时删除。
 
@@ -68,19 +70,17 @@ Gate 现货源使用 `PEARL_USDT` 公开行情，不需要 API Key。服务端�
 
 ## 行情活跃统计
 
-原生 App 首次运行含此功能的版本时，将一个毫秒时间戳保存在本机；后续升级沿用，删除钱包或切换钱包不改变它。每次从其他页面进入 Market 时，仅向 `POST /api/market-usage` 发送 `{ firstRunAt }` 一次；切换行情来源或周期不重复发送。Wallet、Setting、后台及普通网页不发送，没有定时心跳、失败重试或补报。不能持久保存标识时跳过统计。
-
-服务器在独立的 `market-usage.sqlite` 中保存标识、首次/最后收到时间及北京时间活跃日期；同一标识每天只计一次。请求正文仅含时间戳，不含钱包地址、余额、交易记录、API Key、版本或设备信息；统计库不保存 IP，Nginx 对此接口关闭访问日志。运维可执行 `node scripts/market-usage-stats.mjs /var/lib/pearlwallet/market-usage.sqlite` 读取累计标识数及日/周/月活，周/月按包含当天的最近 7/30 个北京时间自然日计算。首次上报数不等于实际安装数，时间戳碰撞、清除应用数据或重装也会影响准确度；结果只表示行情活跃设备估算，不能代表钱包总人数。
+行情活跃统计随 Market 一同停用。App 不再初始化统计时间戳，也不发送活跃上报。旧实现及服务器读取脚本保留在源码中，历史本机数据不因隐藏 Market 被删除。
 
 ## APK 更新
 
-原生 App 离开 Wallet 并进入 Market 或 Setting 后才自动检查更新；Wallet 中不发起自动检查，也不展示更新弹窗。检查失败静默重试，正常检查间隔 6 小时。提示框提供“稍后”和“立即更新”，同一版本暂缓 24 小时；只有用户主动点击更新才下载安装包。设置页仍可手动检查更新。
+原生 App 进入 Setting 后才自动检查更新；Wallet 中不发起自动检查，也不展示更新弹窗。检查失败静默重试，正常检查间隔 6 小时。提示框提供“稍后”和“立即更新”，同一版本暂缓 24 小时；只有用户主动点击更新才下载安装包。设置页仍可手动检查更新。
 
-更新检查优先读取 GitHub 仓库的 `server/update.json`，失败时读取现有 HTTPS 服务器。新版 App 优先下载 GitHub Release 的正式签名 APK，失败时下载服务器副本。`apkUrl` 保留服务器地址供 0.2.8 及更早版本升级；`githubApkUrl` 提供新版的首选地址。两份 APK 必须具有相同的 SHA-256。
+版本检查仅读取 GitHub 仓库的 `server/update.json`，安装包仅从该仓库 GitHub Release 下载，并保留 SHA-256 校验及 Android 签名校验。GitHub 不可用时结束本次检查或下载，不再请求原服务器。清单中的旧 `apkUrl` 字段仅为旧客户端兼容保留，新版忽略该字段，只使用固定仓库的 `githubApkUrl`。
 
-## 官网
+## 原官网
 
-`site/index.html` 是无需构建的静态介绍页，部署在 `https://pearlwallet.az1993.xyz/`。页面的 APK 下载按钮直连 GitHub Release；发布新版本时同步更新页面中的版本号、下载链接及 SHA-256。Nginx 配置只为根路径增加静态页面，保留 `/api/update` 与 `/releases/` 作为 App 更新的备用来源。
+自建官网随服务器退订而停止服务。App 设置页移除了官网链接，项目介绍和 Android 下载以 GitHub 仓库及 Releases 为准；`site/index.html` 保留为历史网页源码。
 
 ## License
 

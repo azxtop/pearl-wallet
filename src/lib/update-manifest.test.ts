@@ -9,17 +9,18 @@ const valid = {
 };
 
 describe("update manifest", () => {
-  it("accepts the pinned GitHub and server locations", () => {
+  it("uses the pinned GitHub asset and ignores the retired legacy download location", () => {
     expect(parseUpdateManifest(JSON.stringify(valid))).toEqual({
       version: valid.version,
       apkUrl: valid.githubApkUrl,
-      backupApkUrl: valid.apkUrl,
       sha256: valid.sha256,
     });
+    const { apkUrl: _legacy, ...githubOnly } = valid;
+    expect(parseUpdateManifest(githubOnly).apkUrl).toBe(valid.githubApkUrl);
   });
 
   it("rejects substituted APK locations and invalid hashes", () => {
-    expect(() => parseUpdateManifest({ ...valid, apkUrl: "https://example.com/wallet.apk" })).toThrow();
+    expect(() => parseUpdateManifest({ ...valid, githubApkUrl: "https://example.com/wallet.apk" })).toThrow();
     expect(() => parseUpdateManifest({ ...valid, githubApkUrl: valid.apkUrl })).toThrow();
     expect(() => parseUpdateManifest({ ...valid, sha256: "wrong" })).toThrow();
   });
